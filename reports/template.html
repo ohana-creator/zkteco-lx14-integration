@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório de Presença — {{EMPLOYEE_NAME}}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; padding: 2rem; }
+  .container { max-width: 900px; margin: 0 auto; }
+
+  .report-header { background: #fff; border: 1px solid #e5e5e3; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; }
+  .avatar { width: 56px; height: 56px; border-radius: 50%; background: #B5D4F4; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; color: #0C447C; flex-shrink: 0; }
+  .employee-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .employee-meta { font-size: 13px; color: #6b6b68; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .metric-card { background: #fff; border: 1px solid #e5e5e3; border-radius: 10px; padding: 14px 16px; }
+  .metric-label { font-size: 12px; color: #6b6b68; margin-bottom: 6px; }
+  .metric-value { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+  .metric-sub { font-size: 11px; color: #9b9b98; margin-top: 3px; }
+
+  .section { background: #fff; border: 1px solid #e5e5e3; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .section-title { font-size: 13px; font-weight: 600; color: #6b6b68; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem; }
+
+  .chart-wrap { position: relative; width: 100%; height: 260px; }
+
+  .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .highlight-card { background: #f9f9f7; border: 1px solid #e5e5e3; border-radius: 10px; padding: 12px 14px; }
+  .highlight-label { font-size: 11px; color: #9b9b98; margin-bottom: 4px; }
+  .highlight-day { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 2px; }
+  .highlight-time { font-size: 13px; color: #6b6b68; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 12px; color: #6b6b68; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  .selector { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .selector button { font-size: 12px; padding: 5px 14px; cursor: pointer; border-radius: 20px; border: 1px solid #d5d5d3; background: transparent; color: #6b6b68; transition: all 0.15s; }
+  .selector button.active { background: #EAF3DE; color: #3B6D11; border-color: transparent; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; font-weight: 600; font-size: 11px; color: #9b9b98; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e5e5e3; }
+  td { padding: 10px 10px; border-bottom: 1px solid #f0f0ee; color: #1a1a1a; }
+  tr:last-child td { border-bottom: none; }
+
+  .badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 10px; font-weight: 600; }
+  .badge-early { background: #EAF3DE; color: #3B6D11; }
+  .badge-late  { background: #FCEBEB; color: #A32D2D; }
+  .badge-ok    { background: #E1F5EE; color: #0F6E56; }
+
+  .footer { text-align: center; font-size: 12px; color: #9b9b98; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="report-header">
+    <div class="avatar">{{EMPLOYEE_INITIALS}}</div>
+    <div>
+      <div class="employee-name">{{EMPLOYEE_NAME}}</div>
+      <div class="employee-meta">ID: {{EMPLOYEE_ID}} &nbsp;·&nbsp; {{REPORT_PERIOD}}</div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Dias presentes</div>
+      <div class="metric-value">{{DAYS_PRESENT}}</div>
+      <div class="metric-sub">de {{WORKING_DAYS}} dias úteis</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Média chegada</div>
+      <div class="metric-value">{{AVG_ENTRY}}</div>
+      <div class="metric-sub">Esperado: {{EXPECTED_ENTRY}}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Média saída</div>
+      <div class="metric-value">{{AVG_EXIT}}</div>
+      <div class="metric-sub">Esperado: {{EXPECTED_EXIT}}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Média horas/dia</div>
+      <div class="metric-value">{{AVG_HOURS}}</div>
+      <div class="metric-sub">Esperado: {{EXPECTED_HOURS}}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Faltas</div>
+      <div class="metric-value">{{ABSENCES}}</div>
+      <div class="metric-sub">este período</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Atrasos</div>
+      <div class="metric-value">{{LATE_COUNT}}</div>
+      <div class="metric-sub">entradas tardias</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Média semanal de horas trabalhadas</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#378ADD;"></span>Horas trabalhadas</span>
+      <span><span class="legend-dot" style="background:#E24B4A;"></span>Meta</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="weeklyChart" role="img" aria-label="Gráfico de barras com média semanal de horas trabalhadas">{{WEEKLY_HOURS_ARIA}}</canvas>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Horário médio de chegada e saída por semana</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#1D9E75;"></span>Chegada</span>
+      <span><span class="legend-dot" style="background:#D85A30;"></span>Saída</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="arrivalChart" role="img" aria-label="Gráfico de linhas com horário médio de chegada e saída por semana">{{ARRIVAL_CHART_ARIA}}</canvas>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Destaques do período</div>
+    <div class="highlights">
+      <div class="highlight-card">
+        <div class="highlight-label">Chegada mais cedo</div>
+        <div class="highlight-day">{{EARLIEST_ENTRY_DAY}}</div>
+        <div class="highlight-time">{{EARLIEST_ENTRY_TIME}}</div>
+      </div>
+      <div class="highlight-card">
+        <div class="highlight-label">Chegada mais tarde</div>
+        <div class="highlight-day">{{LATEST_ENTRY_DAY}}</div>
+        <div class="highlight-time">{{LATEST_ENTRY_TIME}}</div>
+      </div>
+      <div class="highlight-card">
+        <div class="highlight-label">Saída mais cedo</div>
+        <div class="highlight-day">{{EARLIEST_EXIT_DAY}}</div>
+        <div class="highlight-time">{{EARLIEST_EXIT_TIME}}</div>
+      </div>
+      <div class="highlight-card">
+        <div class="highlight-label">Saída mais tarde</div>
+        <div class="highlight-day">{{LATEST_EXIT_DAY}}</div>
+        <div class="highlight-time">{{LATEST_EXIT_TIME}}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Histórico de picagens</div>
+    <div class="selector">
+      <button class="active" onclick="filterTable('all',this)">Todos</button>
+      <button onclick="filterTable('late',this)">Atrasos</button>
+      <button onclick="filterTable('early',this)">Antecipados</button>
+      <button onclick="filterTable('ok',this)">Pontuais</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Data</th><th>Entrada</th><th>Saída</th><th>Total</th><th>Estado</th></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">Gerado automaticamente por zkteco-toolkit &nbsp;·&nbsp; {{GENERATED_AT}}</div>
+
+</div>
+
+<script>
+const records = {{RECORDS_JSON}};
+const weeklyLabels = {{WEEKLY_LABELS_JSON}};
+const weeklyHours = {{WEEKLY_HOURS_JSON}};
+const expectedHours = {{EXPECTED_HOURS_NUM}};
+const arrivalData = {{ARRIVAL_DATA_JSON}};
+const exitData = {{EXIT_DATA_JSON}};
+
+const badgeClass = { early: 'badge-early', late: 'badge-late', ok: 'badge-ok' };
+const badgeLabel = { early: 'Antecipado', late: 'Atraso', ok: 'Pontual' };
+
+function renderTable(filter) {
+  const tbody = document.getElementById('tableBody');
+  const rows = filter === 'all' ? records : records.filter(r => r.status === filter);
+  tbody.innerHTML = rows.map(r =>
+    `<tr>
+      <td>${r.date}</td>
+      <td>${r.entry}</td>
+      <td>${r.exit}</td>
+      <td>${r.total}</td>
+      <td><span class="badge ${badgeClass[r.status]}">${badgeLabel[r.status]}</span></td>
+    </tr>`
+  ).join('');
+}
+
+function filterTable(filter, btn) {
+  document.querySelectorAll('.selector button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(filter);
+}
+
+renderTable('all');
+
+new Chart(document.getElementById('weeklyChart'), {
+  type: 'bar',
+  data: {
+    labels: weeklyLabels,
+    datasets: [
+      { label: 'Horas', data: weeklyHours, backgroundColor: '#378ADD', borderRadius: 4, order: 2 },
+      { label: 'Meta', data: weeklyLabels.map(() => expectedHours), type: 'line', borderColor: '#E24B4A', borderDash: [6,3], borderWidth: 1.5, pointRadius: 0, fill: false, order: 1 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 0, ticks: { callback: v => v + 'h', font: { size: 11 }, color: '#888780' }, grid: { color: 'rgba(0,0,0,0.06)' } },
+      x: { ticks: { font: { size: 11 }, color: '#888780' }, grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('arrivalChart'), {
+  type: 'line',
+  data: {
+    labels: weeklyLabels,
+    datasets: [
+      { label: 'Chegada', data: arrivalData, borderColor: '#1D9E75', backgroundColor: 'rgba(29,158,117,0.07)', borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#1D9E75', fill: true, tension: 0.3 },
+      { label: 'Saída',   data: exitData,    borderColor: '#D85A30', backgroundColor: 'rgba(216,90,48,0.07)',  borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#D85A30', fill: true, tension: 0.3 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: {
+        ticks: {
+          callback: v => { const h = Math.floor(v); const m = Math.round((v-h)*60); return h+':'+(m<10?'0'+m:m); },
+          font: { size: 11 }, color: '#888780'
+        },
+        grid: { color: 'rgba(0,0,0,0.06)' }
+      },
+      x: { ticks: { font: { size: 11 }, color: '#888780' }, grid: { display: false } }
+    }
+  }
+});
+</script>
+</body>
+</html>
